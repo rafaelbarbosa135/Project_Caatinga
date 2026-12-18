@@ -5,4 +5,13 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-*/
+venv/.directory.directory
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
 venv/.directory
+-files

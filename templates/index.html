@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_prancha.html" import prancha %}
+
+{% block titulo %}Project_Caatinga | Catálogo de plantas da Caatinga{% endblock %}
+
+{% block conteudo %}
+<section class="abertura" aria-labelledby="titulo-principal">
+    <div class="largura abertura__grade">
+        <div class="abertura__texto">
+            <h1 id="titulo-principal">A mata branca guarda muito verde</h1>
+            <p class="abertura__resumo">Um catálogo em construção das plantas da Caatinga, para conhecer cada espécie pelo nome, pela família e pelo modo como atravessa a seca.</p>
+            <div class="acoes">
+                <a class="botao botao--cheio" href="#catalogo">Explorar o catálogo</a>
+                <a class="botao botao--linha" href="#identificar">Identificar por foto</a>
+            </div>
+            <p class="abertura__nota">A identificação por foto ainda está em desenvolvimento.</p>
+        </div>
+
+        {% if plantas %}
+            {# a imagem "hero" é de mandacaru; a etiqueta acompanha essa espécie #}
+            {% set destaque = (plantas|selectattr("nome_cientifico", "equalto", "Cereus jamacaru")|list or plantas)[0] %}
+            <div class="abertura__imagem">
+                <span class="abertura__sol" aria-hidden="true"></span>
+                {% from "_fotos.html" import fotos %}
+                {{ prancha(destaque, chave="hero" if "hero" in fotos else none, carregar="eager", creditos="hero" in fotos or destaque["nome_cientifico"] in fotos) }}
+                <a class="etiqueta" href="{{ url_for('pagina_especie', nome=destaque['nome_popular']) }}">
+                    <span class="etiqueta__nome">{{ destaque["nome_popular"] }}</span>
+                    <i class="cientifico">{{ destaque["nome_cientifico"] or "Nome científico não informado" }}</i>
+                    <span class="etiqueta__acao">Abrir ficha</span>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="catalogo" id="catalogo" aria-labelledby="titulo-catalogo">
+    <div class="largura">
+        <div class="catalogo__topo">
+            <div>
+                <h2 id="titulo-catalogo">Espécies cadastradas</h2>
+                <p>{{ plantas|length }} {{ "espécie" if plantas|length == 1 else "espécies" }} no catálogo até agora.</p>
+            </div>
+
+            <form class="busca" action="{{ url_for('buscar') }}" method="GET" role="search">
+                <label for="nome">Buscar por nome popular ou científico</label>
+                <div class="busca__linha">
+                    <input type="search" id="nome" name="nome" list="nomes" placeholder="Ex.: Mandacaru" autocomplete="off" required>
+                    <button class="botao botao--cheio" type="submit">Buscar</button>
+                </div>
+                <datalist id="nomes">
+                    {% for planta in plantas %}
+                        <option value="{{ planta['nome_popular'] }}"></option>
+                        {% if planta["nome_cientifico"] %}<option value="{{ planta['nome_cientifico'] }}"></option>{% endif %}
+                    {% endfor %}
+                </datalist>
+                <p class="busca__dica">Digite o nome completo, como aparece nas sugestões.</p>
+            </form>
+        </div>
+
+        <div class="mosaico">
+            {% for planta in plantas %}
+                <article class="especime revelar">
+                    {{ prancha(planta) }}
+                    <div class="especime__ficha">
+                        <h3><a class="especime__link" href="{{ url_for('pagina_especie', nome=planta['nome_popular']) }}">{{ planta["nome_popular"] }}</a></h3>
+                        <p class="cientifico">{{ planta["nome_cientifico"] or "Nome científico não informado" }}</p>
+                        <dl class="especime__dados">
+                            <div><dt>Família</dt><dd>{{ planta["familia"] or "Não informada" }}</dd></div>
+                            <div><dt>Contra a seca</dt><dd>{{ planta["estrategia_seca"] or "Não informado" }}</dd></div>
+                        </dl>
+                        <span class="especime__acao" aria-hidden="true">Ver ficha botânica</span>
+                    </div>
+                </article>
+            {% else %}
+                <p>Nenhuma espécie cadastrada ainda. Adicione registros em plantas.json.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="identificar" id="identificar" aria-labelledby="titulo-identificar">
+    <div class="largura identificar__grade">
+        <div class="identificar__texto">
+            <h2 id="titulo-identificar">Identificar uma planta pela foto</h2>
+            <p>A proposta é analisar uma fotografia com Visão Computacional e sugerir possíveis identificações.</p>
+            <p class="situacao">Em desenvolvimento</p>
+            <p class="identificar__aviso">Por enquanto você pode escolher uma foto e conferir o enquadramento. Ela fica no seu aparelho: nada é enviado nem analisado.</p>
+        </div>
+
+        {# Integração futura: criar a rota no Flask, definir action="..." neste formulário,
+           habilitar o botão "Identificar espécie" e revisar o envio em static/js/main.js. #}
+        <form class="envio" method="post" enctype="multipart/form-data" data-envio>
+            <div class="envio__area" data-area>
+                <div class="envio__convite" data-convite>
+                    <p>Arraste uma imagem para cá</p>
+                    <p>ou use um dos botões abaixo</p>
+                </div>
+                <img class="envio__previa" data-previa alt="Prévia da foto selecionada" hidden>
+            </div>
+            <div class="acoes">
+                <label class="botao botao--claro">
+                    Escolher foto
+                    <input class="visualmente-oculto" type="file" name="foto" accept="image/*" data-arquivo>
+                </label>
+                <label class="botao botao--contorno-claro envio__camera">
+                    Usar a câmera
+                    <input class="visualmente-oculto" type="file" name="foto_camera" accept="image/*" capture="environment" data-arquivo>
+                </label>
+                <button class="botao botao--contorno-claro" type="button" data-remover hidden>Remover foto</button>
+            </div>
+            <p class="envio__estado" data-estado role="status">Nenhuma foto selecionada.</p>
+            <button class="botao botao--identificar" type="submit" disabled aria-describedby="motivo">Identificar espécie</button>
+            <p class="envio__motivo" id="motivo">O botão será liberado quando o modelo de identificação estiver integrado.</p>
+            <noscript><p class="envio__motivo">Ative o JavaScript para ver a prévia da foto.</p></noscript>
+        </form>
+    </div>
+</section>
+
+<section class="sobre" id="sobre" aria-labelledby="titulo-sobre">
+    <div class="largura sobre__grade">
+        <div class="sobre__abre revelar">
+            <h2 id="titulo-sobre">Conhecer para preservar</h2>
+            <p>O Project_Caatinga quer reunir informações sobre as espécies vegetais do bioma e facilitar o acesso a dados sobre identificação, características e importância ecológica.</p>
+        </div>
+        <ul class="frentes">
+            <li class="revelar"><h3>Preservação da biodiversidade</h3><p>Contribuir para a conscientização sobre a importância de conservar a Caatinga e suas plantas.</p></li>
+            <li class="revelar"><h3>Valorização da Caatinga</h3><p>Divulgar a riqueza de um bioma presente no Nordeste brasileiro.</p></li>
+            <li class="revelar"><h3>Catalogação de espécies</h3><p>Organizar informações botânicas e ecológicas, indicando a fonte de cada registro.</p></li>
+            <li class="revelar"><h3>Inteligência Artificial e Visão Computacional</h3><p>Etapa futura: analisar fotografias e sugerir possíveis identificações.</p></li>
+        </ul>
+    </div>
+</section>
+{% endblock %}

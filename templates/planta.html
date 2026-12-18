@@ -1,0 +1,107 @@
+
+{% extends "base.html" %}
+{% from "_prancha.html" import prancha %}
+
+{% block titulo %}{{ especie["nome_popular"] }} | Project_Caatinga{% endblock %}
+
+{% macro valor(dado) %}{% if dado %}{{ dado }}{% else %}<span class="ausente">Não informado no catálogo</span>{% endif %}{% endmacro %}
+
+{% macro sim_nao(dado) %}{% if dado is true %}Sim{% elif dado is false %}Não{% else %}<span class="ausente">Não informado no catálogo</span>{% endif %}{% endmacro %}
+
+{# Calendário de meses: só aparece quando o texto é uma lista simples de meses.
+   Intervalos ou descrições livres ficam apenas como texto, para não interpretar errado. #}
+{% macro calendario(texto) %}
+    {% set meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"] %}
+    {% if texto %}
+        {% set itens = texto.split("(")[0]|trim|lower %}
+        {% set itens = itens.replace(" e ", ", ").split(", ") %}
+        {% set desconhecidos = itens|reject("in", meses)|list %}
+        {% if not desconhecidos %}
+            <ol class="meses" aria-hidden="true">
+                {% for mes in meses %}<li class="{{ 'ativo' if mes in itens }}">{{ mes[:3]|capitalize }}</li>{% endfor %}
+            </ol>
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{% block conteudo %}
+<article class="ficha">
+    <header class="ficha__capa">
+        <div class="largura ficha__grade">
+            <div class="ficha__titulo">
+                <a class="voltar" href="{{ url_for('pagina_inicial') }}">Voltar para a página inicial</a>
+                <h1>{{ especie["nome_popular"] }}</h1>
+                <p class="ficha__latim cientifico">{{ especie["nome_cientifico"] or "Nome científico não informado" }}</p>
+                <dl class="resumo">
+                    <div><dt>Família</dt><dd>{{ valor(especie["familia"]) }}</dd></div>
+                    <div><dt>Bioma</dt><dd>{{ valor(especie["bioma"]) }}</dd></div>
+                    <div><dt>Hábito</dt><dd>{{ valor(especie["habito"]) }}</dd></div>
+                </dl>
+                {% if "pendente" in (especie["fonte_referencia"] or "")|lower %}
+                    <p class="alerta">A identificação científica deste registro ainda aguarda confirmação.</p>
+                {% endif %}
+            </div>
+            <div class="ficha__imagem">{{ prancha(especie, carregar="eager", creditos=true) }}</div>
+        </div>
+    </header>
+
+    <div class="largura ficha__corpo">
+        <nav class="sumario" aria-label="Seções da ficha">
+            <a href="#taxonomia">Identificação e taxonomia</a>
+            <a href="#morfologia">Morfologia e ecologia</a>
+            <a href="#seca">Adaptação à seca</a>
+            <a href="#fenologia">Floração e frutificação</a>
+            <a href="#usos">Etnobotânica e usos</a>
+            <a href="#conservacao">Conservação e distribuição</a>
+        </nav>
+
+        <div class="ficha__secoes">
+            <section id="taxonomia">
+                <h2>Identificação e taxonomia</h2>
+                <dl class="taxonomia">
+                    <div><dt>Reino</dt><dd>{{ valor(especie["reino"]) }}</dd></div>
+                    <div><dt>Ordem</dt><dd>{{ valor(especie["ordem"]) }}</dd></div>
+                    <div><dt>Família</dt><dd>{{ valor(especie["familia"]) }}</dd></div>
+                    <div><dt>Gênero</dt><dd class="cientifico">{{ valor(especie["genero"]) }}</dd></div>
+                    <div><dt>Espécie</dt><dd class="cientifico">{{ valor(especie["nome_cientifico"]) }}</dd></div>
+                </dl>
+            </section>
+
+            <section id="morfologia">
+                <h2>Morfologia e ecologia</h2>
+                <dl class="dados">
+                    <div><dt>Hábito</dt><dd>{{ valor(especie["habito"]) }}</dd></div>
+                    <div><dt>Presença de espinhos</dt><dd>{{ sim_nao(especie["presenca_de_espinhos"]) }}</dd></div>
+                </dl>
+            </section>
+
+            <section id="seca" class="seca">
+                <h2>Estratégia de adaptação à seca</h2>
+                <p>{{ valor(especie["estrategia_seca"]) }}</p>
+            </section>
+
+            <section id="fenologia">
+                <h2>Floração e frutificação</h2>
+                <dl class="dados dados--largos">
+                    <div><dt>Época de floração</dt><dd>{{ valor(especie["epoca_floracao"]) }}{{ calendario(especie["epoca_floracao"]) }}</dd></div>
+                    <div><dt>Época de frutificação</dt><dd>{{ valor(especie["epoca_frutificacao"]) }}{{ calendario(especie["epoca_frutificacao"]) }}</dd></div>
+                </dl>
+            </section>
+
+            <section id="usos">
+                <h2>Etnobotânica e usos</h2>
+                <dl class="dados dados--largos">
+                    <div><dt>Principal uso</dt><dd>{{ valor(especie["uso_principal"]) }}</dd></div>
+                </dl>
+            </section>
+
+            <section id="conservacao">
+                <h2>Conservação e distribuição</h2>
+                <dl class="dados">
+                    <div><dt>Endêmica da Caatinga</dt><dd>{{ sim_nao(especie["endemismo_caatinga"]) }}</dd></div>
+                </dl>
+            </section>
+        </div>
+    </div>
+</article>
+{% endblock %}

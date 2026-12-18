@@ -1,0 +1,24 @@
+
+{% from "_fotos.html" import fotos %}
+
+{# Prancha de uma espécie: mostra a fotografia, se houver; senão, exibe um aviso. #}
+{% macro prancha(especie, chave=none, carregar="lazy", creditos=false) %}
+    {% set foto = fotos.get(chave or especie["nome_cientifico"]) %}
+    <figure class="prancha {{ 'prancha--foto' if foto else 'prancha--desenho' }}">
+        <div class="prancha__quadro">
+            {% if foto %}
+                <img src="{{ url_for('static', filename=foto['arquivo']) }}"
+                     alt="Fotografia de {{ especie['nome_popular'] }} ({{ especie['nome_cientifico'] }})"
+                     loading="{{ carregar }}">
+            {% else %}
+                <p class="prancha__vazia">Fotografia ainda não disponível</p>
+            {% endif %}
+        </div>
+        {% if creditos and foto %}
+            <figcaption class="prancha__legenda">
+                Fotografia: {{ foto["autor"] }}, {{ foto["licenca"] }}.
+                {% if foto["origem"] %}<a href="{{ foto['origem'] }}">Ver original</a>{% endif %}
+            </figcaption>
+        {% endif %}
+    </figure>
+{% endmacro %}
